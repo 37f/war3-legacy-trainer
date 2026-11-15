@@ -1,0 +1,18 @@
+{
+  "repo": "37f/war3-legacy-trainer",
+  "tag": "v0.2.0-test",
+  "separated_on": "2026-11-15",
+  "source_path": "source",
+  "build_source_commit": "19e2d1caceb364dcdae2e258e94a6cfc4d699434",
+  "source_files": 33,
+  "migrated_from_repo": "37f/war3-reforged-trainer-fullclone",
+  "migrated_from_tag": "legacy-v0.2.0-test",
+  "old_release_id": 445074217,
+  "exe_sha256": "3902e2747b4bf9f7cb550cfe1d699daf99e620620209b2924f22ff854589ea06",
+  "source_zip_sha256": "11a8fa1473bfadaf9340ee10e99f9a9af6e6be5bf5d197b58e4db00bb24d899b",
+  "rebuilt": false,
+  "source_modified": false,
+  "known_issues_preserved": true,
+  "gameplay_mutations": false,
+  "historical_records": "Original verification dates, repository paths, and source build commits remain historical."
+}
