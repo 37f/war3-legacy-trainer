@@ -393,6 +393,204 @@
       "code": "558bec83ec0c56ff7508e81181fdff8bf083c40485f674398d45fc508d8ec0010000e8d9",
       "relocations": []
     },
+    "SetUnitPosition": {
+      "rva": 702976,
+      "signature": "(Hunit;RR)V",
+      "code": "558bec83ec0856ff7508e8317ffdff8bf083c40485f6743b6a018bcee86f4c1e008b4d0c",
+      "relocations": []
+    },
+    "GetCameraTargetPositionX": {
+      "rva": 595456,
+      "signature": "()R",
+      "code": "558bec83ec106a006a01e8d1af150083c4088bc8e80797150085c075106a57e87cd6faff",
+      "relocations": []
+    },
+    "GetCameraTargetPositionY": {
+      "rva": 595536,
+      "signature": "()R",
+      "code": "558bec83ec106a006a01e881af150083c4088bc8e8b796150085c075106a57e82cd6faff",
+      "relocations": []
+    },
+    "GroupEnumUnitsOfPlayer": {
+      "rva": 623136,
+      "signature": "(Hgroup;Hplayer;Hboolexpr;)V",
+      "code": "558bec833df4b6130100750c6a57e86d6afaff83c4045dc356ff7508e8df9cfeff8bf083",
+      "relocations": [
+        5
+      ]
+    },
+    "IsUnitHidden": {
+      "rva": 629488,
+      "signature": "(Hunit;)B",
+      "code": "558becff7508e8459efeff83c40485c075025dc38b402083e0015dc3cccccccc558bec83",
+      "relocations": []
+    },
+    "SetUnitX": {
+      "rva": 703920,
+      "signature": "(Hunit;R)V",
+      "code": "558bec83ec0c57ff7508e8817bfdff8bf883c40485ff74438b178d45f456508bcfff92b8",
+      "relocations": []
+    },
+    "SetUnitY": {
+      "rva": 704016,
+      "signature": "(Hunit;R)V",
+      "code": "558bec83ec0c57ff7508e8217bfdff8bf883c40485ff74428b178d45f456508bcfff92b8",
+      "relocations": []
+    },
+    "SetUnitExploded": {
+      "rva": 701328,
+      "signature": "(Hunit;B)V",
+      "code": "558bec56ff7508e8a485fdff8bf083c40485f67445ff7610ff760ce84054fcff83c40885",
+      "relocations": []
+    },
+    "KillUnit": {
+      "rva": 662688,
+      "signature": "(Hunit;)V",
+      "code": "558becff7508e8951cfeff83c40485c0740f8b108bc8688cd81201ff92240100005dc3cc",
+      "relocations": [
+        23
+      ]
+    },
+    "SetUnitInvulnerable": {
+      "rva": 701952,
+      "signature": "(Hunit;B)V",
+      "code": "558bec56ff7508e83483fdff8bf083c40485f67435ff7610ff760ce8d051fcff83c40885",
+      "relocations": []
+    },
+    "BlzIsUnitInvulnerable": {
+      "rva": 630688,
+      "signature": "(Hunit;)B",
+      "code": "558becff7508e89599feff83c40485c075025dc38b4020c1e803f7d083e0015dc3cccccc",
+      "relocations": []
+    },
+    "UnitResetCooldown": {
+      "rva": 718688,
+      "signature": "(Hunit;)V",
+      "code": "558becff7508e8d541fdff83c40485c074088bc85de9969222005dc3cccccccc558bec56",
+      "relocations": []
+    },
+    "FogEnable": {
+      "rva": 591376,
+      "signature": "(B)V",
+      "code": "558beca1f4b6130185c0750dc74508570000005de977e6faff8b483485c9750dc7450857",
+      "relocations": [
+        4
+      ]
+    },
+    "FogMaskEnable": {
+      "rva": 591440,
+      "signature": "(B)V",
+      "code": "558beca1f4b6130185c0750dc74508570000005de937e6faff8b483485c9750dc7450857",
+      "relocations": [
+        4
+      ]
+    },
+    "IsFogEnabled": {
+      "rva": 626352,
+      "signature": "()B",
+      "code": "a1f4b6130185c0750d6a57e8e05dfaff83c40433c0c38b403485c074ec8b4014c3cccccc",
+      "relocations": [
+        1
+      ]
+    },
+    "IsFogMaskEnabled": {
+      "rva": 626400,
+      "signature": "()B",
+      "code": "a1f4b6130185c0750d6a57e8b05dfaff83c40433c0c38b403485c074ec8b4010c3cccccc",
+      "relocations": [
+        1
+      ]
+    },
+    "UnitInventorySize": {
+      "rva": 717712,
+      "signature": "(Hunit;)I",
+      "code": "558bec56ff7508e8a445fdff8bf083c40485f674148bcee8b4f81c0085c074098bce5e5d",
+      "relocations": []
+    },
+    "UnitAddItemById": {
+      "rva": 715472,
+      "signature": "(Hunit;I)Hitem;",
+      "code": "558bec83ec1856ff7508e8614efdff8bf083c40485f675055e8be55dc3578d45e88bce50",
+      "relocations": []
+    },
+    "IsItemOwned": {
+      "rva": 626928,
+      "signature": "(Hitem;)B",
+      "code": "558becff7508e8558ffeff83c40485c075025dc38d88940100008b4104230183f8ff750b",
+      "relocations": []
+    },
+    "UnitRemoveAbility": {
+      "rva": 718224,
+      "signature": "(Hunit;I)B",
+      "code": "558bec56ff7508e8a443fdff8bf083c40485f6750533c05e5dc36a016a016a016a00ff75",
+      "relocations": []
+    },
+    "SetUnitScale": {
+      "rva": 703328,
+      "signature": "(Hunit;RRR)V",
+      "code": "558becff7508e8d57dfdff83c40485c074238bc8e8876d1f0085c07418518b4d0cf30f10",
+      "relocations": []
+    },
+    "GetPlayerAlliance": {
+      "rva": 607424,
+      "signature": "(Hplayer;Hplayer;Halliancetype;)B",
+      "code": "558bec56ff7508e8a4e2feff8bf083c40485f675035e5dc357ff750ce88fe2feff83c404",
+      "relocations": []
+    },
+    "SetPlayerAlliance": {
+      "rva": 693408,
+      "signature": "(Hplayer;Hplayer;Halliancetype;B)V",
+      "code": "558bec51a1f4b6130157ff75088945fce8bb92fdff8bf883c40485ff747f53ff750ce8a9",
+      "relocations": [
+        5
+      ]
+    },
+    "GetPlayerTechCount": {
+      "rva": 609200,
+      "signature": "(Hplayer;IB)I",
+      "code": "558becff7508e8b5dbfeff8bc883c40433c085c974163945100f94c08d04c51000000050",
+      "relocations": []
+    },
+    "SetPlayerTechResearched": {
+      "rva": 694560,
+      "signature": "(Hplayer;II)V",
+      "code": "558bec568b750856e8438efdff83c40485c07432578b7d0c8bc86a1057e85e3b01008b4d",
+      "relocations": []
+    },
+    "IsNoDefeatCheat": {
+      "rva": 627888,
+      "signature": "()B",
+      "code": "6a0de8d94afcff83c4048b400c8b0085c0740cf64004407406b801000000c333c0c3cccc",
+      "relocations": []
+    },
+    "GetItemX": {
+      "rva": 602112,
+      "signature": "(Hitem;)R",
+      "code": "558bec83ec0cff7508e842f0feff8bc883c40485c97509a18cd812018be55dc38d45f450",
+      "relocations": [
+        24
+      ]
+    },
+    "GetItemY": {
+      "rva": 602176,
+      "signature": "(Hitem;)R",
+      "code": "558bec83ec0cff7508e802f0feff8bc883c40485c97509a18cd812018be55dc38d45f450",
+      "relocations": [
+        24
+      ]
+    },
+    "GetPlayerTechMaxAllowed": {
+      "rva": 609248,
+      "signature": "(Hplayer;I)I",
+      "code": "558bec53ff7508e884dbfeff8bd883c40485db75035b5dc357ff750ce8efbe240083c404",
+      "relocations": []
+    },
+    "ReviveHero": {
+      "rva": 677728,
+      "signature": "(Hunit;RRB)B",
+      "code": "558bec83ec0856ff7508e8d1e1fdff8bf083c40485f67465ff7610ff760ce86db0fcff83",
+      "relocations": []
+    },
     "ResolveUnit": {
       "rva": 538944,
       "signature": "(Hunit;)P:internal-cdecl",
@@ -425,6 +623,88 @@
       "signature": "layout-evidence",
       "code": "6a00ff750c8bcee861f3230085c074078b4050405e5dc333c05e5dc3cc558becff7508e8",
       "relocations": []
+    },
+    "CursorRay": {
+      "rva": 2153392,
+      "signature": "(P,vec3*,I)B:internal-thiscall",
+      "code": "558bec83ec0cff750cf30f7e05541b1601ff7508660fd645f4f30f1045f883ec08f30f11",
+      "relocations": [
+        13
+      ]
+    },
+    "GameUIWorldFrameLayout": {
+      "rva": 1996775,
+      "signature": "layout-evidence",
+      "code": "8987fc030000e8ee3d00008b0ee85791ffff6a0068bc29e900ff35649ae600e8b58ce4ff",
+      "relocations": [
+        21,
+        27
+      ]
+    },
+    "GameUICursorLayout": {
+      "rva": 2169688,
+      "signature": "layout-evidence",
+      "code": "a15c1b16018bcff30f7e05541b1601898560ffffff8d87c00300006a005083ec08660fd6",
+      "relocations": [
+        1,
+        11
+      ]
+    },
+    "CursorInputLayout": {
+      "rva": 4644925,
+      "signature": "layout-evidence",
+      "code": "f30f104e24f30f1046280f14c8c745fcdffff9438b45fc56660fd60d541b1601a35c1b16",
+      "relocations": [
+        28
+      ]
+    },
+    "GameUISingletonLayout": {
+      "rva": 2016831,
+      "signature": "layout-evidence",
+      "code": "a1f8d7130133d28bc839550c0f45ca890df8d713018b4df464890d00000000598be55dc3",
+      "relocations": [
+        1,
+        17
+      ]
+    },
+    "RelocateUnit": {
+      "rva": 2539248,
+      "signature": "(P,R*,R*,I,I,I,I,I,I,I,I)V:internal-thiscall",
+      "code": "558bec83ec1053568b7508578bf98b8764010000a900000100741325800000083d800000",
+      "relocations": []
+    },
+    "RelocateUnitPathing": {
+      "rva": 2539679,
+      "signature": "layout-evidence",
+      "code": "e8ac1e05008b078bcfff90a00100006a018d45f08bcf50e8b54d02008b078bcfff90a001",
+      "relocations": []
+    },
+    "RelocateCoordinateCheck": {
+      "rva": 2875216,
+      "signature": "layout-evidence",
+      "code": "558bec83ec14538b5d0856578bf18b038945f88b450c8b008945fc8d45f850e8ec6a1300",
+      "relocations": []
+    },
+    "RunCheatCommand": {
+      "rva": 5619600,
+      "signature": "(P)I:internal-cdecl",
+      "code": "558bec8b450885c07410803800740b50e89bf7ffff83c4045dc36a57e8ef2caeff83c404",
+      "relocations": []
+    },
+    "ReadMiscInt": {
+      "rva": 197824,
+      "signature": "(P,P,I)I:internal-cdecl",
+      "code": "558bec83ec085356576a0de8c0da020083c4048945f8e83599ffff8b7d0c8bf08b5d0883",
+      "relocations": []
+    },
+    "MaxHeroLevelLookup": {
+      "rva": 7596752,
+      "signature": "layout-evidence",
+      "code": "558bec568b75086a0068f09ae600689897e600e8d8198fff488d4eff83c40c3bc8760a8b",
+      "relocations": [
+        10,
+        15
+      ]
     }
   },
   "ability_layout": {
@@ -434,5 +714,14 @@
     "rawcode": 52,
     "level": 80,
     "item_flag": 32
+  },
+  "cursor_layout": {
+    "gui_rva": 13883384,
+    "gui_vtable_rva": 11085988,
+    "world_frame_offset": 1020,
+    "world_frame_vtable_rva": 11092656,
+    "viewport_offset": 256,
+    "cursor_input_rva": 14031700,
+    "world_point_offset": 960
   }
 }

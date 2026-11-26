@@ -103,6 +103,15 @@ int legacy_clone_execute(Packet* p,NativeFns* n){
     if(!p->unit_count)return 0;
     unsigned count=p->action==CLONE?(unsigned)p->a:1;
     if(!count || count>200 || p->unit_count>200/count || p->kind>2)return 106;
+    float anchor_x=0.f,anchor_y=0.f;
+    if(p->action==CLONE){
+        if(p->b<FORMATION_POINT || p->b>FORMATION_SCATTER)return 106;
+        if(p->b!=FORMATION_POINT && (p->unit_count!=1 || p->c<32 || p->c>2048))return 131;
+        int cursor_error=n->ReadMouseWorld(p,&anchor_x,&anchor_y);
+        if(cursor_error)return cursor_error;
+        if(!isfinite(anchor_x) || !isfinite(anchor_y) || fabsf(anchor_x)>32768 || fabsf(anchor_y)>32768)return 128;
+        p->requested_x=anchor_x;p->requested_y=anchor_y;
+    }
     if(p->action==REPLACE && !valid_id((uint32_t)p->b))return 106;
     for(unsigned i=0;i<p->unit_count;i++){
         UnitRow* u=&p->units[i];int found=0;
@@ -122,7 +131,24 @@ int legacy_clone_execute(Packet* p,NativeFns* n){
             if(!same(n,&s->base)){error=105;goto finish;}
             uint32_t raw=p->action==REPLACE?(uint32_t)p->b:s->base.type;
             float x=s->x,y=s->y,f=s->facing;
-            if(p->action==CLONE){float angle=(float)(j+1)*2.39996323f,radius=64.f*sqrtf((float)j+1);x+=cosf(angle)*radius;y+=sinf(angle)*radius;}
+            if(p->action==CLONE){
+                float gap=(float)p->c;
+                x=anchor_x;y=anchor_y;
+                if(p->b==FORMATION_SQUARE){
+                    unsigned cols=(unsigned)ceilf(sqrtf((float)count)),rows=(count+cols-1)/cols,row=j/cols;
+                    unsigned row_len=row==rows-1?count-row*cols:cols;
+                    x+=((float)(j%cols)-(float)(row_len-1)/2.f)*gap;
+                    y+=((float)row-(float)(rows-1)/2.f)*gap;
+                }else if(p->b==FORMATION_LINE){
+                    x+=((float)j-(float)(count-1)/2.f)*gap;
+                }else if(p->b!=FORMATION_POINT && count>1){
+                    float angle=p->b==FORMATION_RING?6.28318531f*(float)j/(float)count:(float)j*2.39996323f;
+                    float radius=p->b==FORMATION_RING?gap/(2.f*sinf(3.14159265f/(float)count)):gap*sqrtf((float)j);
+                    x+=cosf(angle)*radius;y+=sinf(angle)*radius;
+                }
+            }
+            if(!isfinite(x) || !isfinite(y) || fabsf(x)>32768 || fabsf(y)>32768){error=128;goto finish;}
+            float requested_x=x,requested_y=y;
             uint32_t u=n->CreateUnit(player,raw,&x,&y,&f),owned[6]={0};int transferred=0;
             if(!u){error=121;goto finish;}
             p->applied++;p->created[p->created_count++]=u;
@@ -145,6 +171,12 @@ int legacy_clone_execute(Packet* p,NativeFns* n){
             /* Item bonuses must be present before restoring maxima and HP/MP. */
             error=set_state(n,u,s,n->IsUnitType(u,0)?1:0,&p->warnings);if(error)goto candidate_error;
             error=verify_contents(n,u,s,p->action==REPLACE);if(error)goto candidate_error;
+            if(p->action==CLONE){
+                float actual_x,actual_y;
+                error=legacy_exact_position(n,u,n->ResolveUnit(u),requested_x,requested_y,&actual_x,&actual_y);
+                if(error || !ready_unit(n,u,raw,owner)){if(!error)error=122;goto candidate_error;}
+                if(p->created_count==1){p->actual_x=actual_x;p->actual_y=actual_y;}
+            }
             if(p->action==REPLACE){
                 /* Removing the old unit is the final irreversible step. */
                 if(!same(n,&s->base) || !ready_unit(n,u,raw,owner)){error=122;goto candidate_error;}

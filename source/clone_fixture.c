@@ -39,6 +39,11 @@ static void setagi(unsigned u,int x,int b){writes++;U(u)->agi=x;}
 static void setint(unsigned u,int x,int b){writes++;U(u)->intel=x;}
 static unsigned getx(unsigned u){return bits(U(u)->x);}
 static unsigned gety(unsigned u){return bits(U(u)->y);}
+static int cursor_error, snap_create;
+static int read_mouse(Packet* p,float* x,float* y){*x=1200.375f;*y=-880.625f;return cursor_error;}
+static uintptr_t resolve(unsigned u){return U(u)->removed?0:u;}
+static void set_x(unsigned u,float* x){U(u)->x=*x;}
+static void set_y(unsigned u,float* y){U(u)->y=*y;}
 static unsigned facing(unsigned u){return bits(U(u)->f);}
 static int xp(unsigned u){return U(u)->xp;}
 static void setxp(unsigned u,int x,int b){writes++;U(u)->xp=x;}
@@ -50,7 +55,7 @@ static unsigned char xpaused(unsigned u){return U(u)->xpause;}
 static void xpause(unsigned u,int x){writes++;U(u)->xpause=x;}
 static unsigned create(unsigned p,int raw,float* x,float* y,float* f){
     writes++;if((unsigned)raw!=HERO && (unsigned)raw!=HYDRA)return 0;
-    unsigned h=next_unit++;FakeUnit* a=U(h);memset(a,0,sizeof(*a));a->type=raw;a->owner=change_owner?1:player_id(p);a->hero=(unsigned)raw==HERO;a->level=a->hero?1:0;a->hp=a->mhp=500;a->mmp=270;a->x=*x;a->y=*y;a->f=*f;a->inv=a->hero;return h;
+    unsigned h=next_unit++;FakeUnit* a=U(h);memset(a,0,sizeof(*a));a->type=raw;a->owner=change_owner?1:player_id(p);a->hero=(unsigned)raw==HERO;a->level=a->hero?1:0;a->hp=a->mhp=500;a->mmp=270;a->x=snap_create?roundf(*x):*x;a->y=snap_create?roundf(*y):*y;a->f=*f;a->inv=a->hero;return h;
 }
 static void removeunit(unsigned u){writes++;U(u)->removed=1;remove_calls++;}
 static void selectunit(unsigned u,int b){if(b)selection=u;}
@@ -84,7 +89,7 @@ int legacy_collect(Packet* p,NativeFns* n){
 static Packet command(int action){Packet p={0};p.action=action;p.world=p.expected_world=123;p.player_count=old_map?24:28;p.local_player=0;p.a=1;
     legacy_collect(&p,&n);p.expected_count=p.unit_count;if(p.unit_count){p.expected_units[0]=selection;p.expected_types[0]=U(selection)->type;p.expected_owners[0]=U(selection)->owner;}return p;}
 static void reset(void){
-    memset(units,0,sizeof(units));memset(items,0,sizeof(items));next_unit=2;next_item=1001;selection=1;writes=old_map=fail_item=fail_state=change_owner=remove_calls=0;
+    memset(units,0,sizeof(units));memset(items,0,sizeof(items));next_unit=2;next_item=1001;selection=1;writes=old_map=fail_item=fail_state=change_owner=remove_calls=cursor_error=snap_create=0;
     units[1]=(FakeUnit){.type=HERO,.owner=1,.hero=1,.level=4,.str=30,.agi=40,.intel=50,.xp=1100,.points=1,.paused=1,.xpause=1,.hp=700,.mhp=1234,.mp=123,.mmp=456,.x=100,.y=200,.f=90,.spell=2,.inv=1};
     units[1].items[2]=1000;items[0]=(FakeItem){ITEM,7,1,0,25};
 }
@@ -97,15 +102,17 @@ static void bind(void){
       .UnitItemInSlot=itemslot,.GetItemTypeId=itemtype,.GetItemCharges=charges,.SetItemCharges=setcharges,.GetWidgetLife=life,.SetWidgetLife=setlife,
       .CreateItem=createitem,.UnitAddItem=additem,.UnitDropItemSlot=dropslot,.UnitRemoveItem=removeitemfromunit,.RemoveItem=removeitem,.SelectUnit=selectunit,
       .IsUnitPaused=paused,.PauseUnit=pause,.IsItemInvulnerable=invul,.SetItemInvulnerable=setinvul,.IsItemPawnable=pawn,.SetItemPawnable=setpawn,
-      .BlzSetUnitMaxHP=maxhp,.BlzSetUnitMaxMana=maxmp,.IsSuspendedXP=xpaused,.SuspendHeroXP=xpause,.ReadAbilities=readabilities};
+      .BlzSetUnitMaxHP=maxhp,.BlzSetUnitMaxMana=maxmp,.IsSuspendedXP=xpaused,.SuspendHeroXP=xpause,.ReadAbilities=readabilities,
+      .ResolveUnit=resolve,.SetUnitX=set_x,.SetUnitY=set_y,.ReadMouseWorld=read_mouse};
 }
 int main(void){
     bind();reset();Packet p=command(PREVIEW);CHECK(legacy_clone_execute(&p,&n)==0 && writes==0 && p.detail.item_nodes==1);
     for(int mode=0;mode<3;mode++)for(int old=0;old<2;old++){
-        reset();old_map=old;p=command(CLONE);p.kind=mode;p.target=old?15:27;p.a=3;FakeUnit before=units[1];FakeItem ibefore=items[0];
+        reset();old_map=old;snap_create=1;p=command(CLONE);p.kind=mode;p.target=old?15:27;p.a=3;FakeUnit before=units[1];FakeItem ibefore=items[0];
         CHECK(legacy_clone_execute(&p,&n)==0 && p.created_count==3 && p.applied==3);
         for(unsigned i=0;i<p.created_count;i++){
             FakeUnit* a=U(p.created[i]);CHECK(a->owner==(mode==0?0:mode==1?1:(old?15:27)));
+            CHECK(a->x==1200.375f && a->y==-880.625f);
             CHECK(a->spell==2 && a->str==30 && a->agi==40 && a->intel==50 && a->level==4 && a->xp==1100 && a->points==1);
             CHECK(a->hp==700 && a->mhp==1234 && a->mp==123 && a->mmp==456 && a->paused && a->xpause);
             unsigned h=a->items[2];CHECK(h!=1000 && I(h)->type==ITEM && I(h)->charges==7 && I(h)->life==25 && I(h)->invul && !I(h)->pawn);
@@ -113,6 +120,21 @@ int main(void){
         }
         CHECK(!memcmp(&before,&units[1],sizeof(before)) && !memcmp(&ibefore,&items[0],sizeof(ibefore)));
     }
+    reset();p=command(CLONE);cursor_error=MOUSE_UNAVAILABLE;
+    CHECK(legacy_clone_execute(&p,&n)==MOUSE_UNAVAILABLE && writes==0);
+    reset();p=command(CLONE);cursor_error=MOUSE_INPUT_PENDING;
+    CHECK(legacy_clone_execute(&p,&n)==MOUSE_INPUT_PENDING && p.applied==0 && writes==0);
+    for(int formation=FORMATION_SQUARE;formation<=FORMATION_SCATTER;formation++){
+        reset();p=command(CLONE);p.a=4;p.b=formation;p.c=128;
+        CHECK(legacy_clone_execute(&p,&n)==0 && p.created_count==4);
+        FakeUnit *a=U(p.created[0]),*b=U(p.created[1]);
+        CHECK(fabsf(a->x-1200)<256 && fabsf(a->y+880)<256);
+        CHECK(fabsf(hypotf(a->x-b->x,a->y-b->y)-128)<0.05f);
+    }
+    reset();p=command(CLONE);p.b=FORMATION_RING;p.c=31;
+    CHECK(legacy_clone_execute(&p,&n)==131 && writes==0);
+    p=command(CLONE);p.b=FORMATION_RING;p.c=128;p.expected_count=p.unit_count=2;
+    CHECK(legacy_clone_execute(&p,&n)==131 && writes==0);
     reset();p=command(REPLACE);p.b=HYDRA;CHECK(legacy_clone_execute(&p,&n)==0 && p.created_count==1 && remove_calls==1);
     CHECK(units[1].removed && units[1].type==HERO && units[1].items[2]==0);CHECK(units[selection].type==HYDRA && units[selection].items[2]==1000 && I(1000)->charges==7);CHECK(p.warnings&2);
     reset();p=command(REPLACE);p.b=HERO;CHECK(legacy_clone_execute(&p,&n)==0 && units[selection].xp==1100 && units[selection].points==1 && units[selection].items[2]==1000);

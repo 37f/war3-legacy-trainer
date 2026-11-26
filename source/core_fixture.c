@@ -18,7 +18,7 @@ static unsigned slot(unsigned p){return player_id(p)<2?1:0;}
 static unsigned unit_state(unsigned u,int kind){union{float f;unsigned i;}v;v.f=kind==0?life:kind==1?500:kind==2?mana:270;return v.i;}
 static void set_unit(unsigned u,int kind,float* value){writes++;if(kind==0)life=*value;else if(kind==2)mana=*value;}
 static int hero_level(unsigned u){return level;}
-static void set_level(unsigned u,int n,int eye){writes++;level=n;}
+static void set_level(unsigned u,int n,int eye){CHECK(eye==1);writes++;level=n;}
 static unsigned char strip(unsigned u,int n){writes++;level-=n;return 1;}
 static int get_str(unsigned u,int bonus){CHECK(!bonus);return strength;}
 static int get_agi(unsigned u,int bonus){CHECK(!bonus);return agility;}

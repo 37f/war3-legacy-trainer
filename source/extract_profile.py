@@ -13,7 +13,13 @@ NAMES=['GetPlayerState','SetPlayerState','GetPlayerId','GetLocalPlayer','Player'
     'CreateUnit','RemoveUnit','GetUnitX','GetUnitY','GetUnitFacing','GetHeroXP','SetHeroXP','GetHeroSkillPoints','UnitModifySkillPoints',
     'GetUnitAbilityLevel','UnitAddAbility','SetUnitAbilityLevel','UnitItemInSlot','GetItemTypeId','GetItemCharges','SetItemCharges',
     'GetWidgetLife','SetWidgetLife','CreateItem','UnitAddItem','UnitDropItemSlot','UnitRemoveItem','RemoveItem','SelectUnit',
-    'IsUnitPaused','PauseUnit','IsItemInvulnerable','SetItemInvulnerable','IsItemPawnable','SetItemPawnable','BlzSetUnitMaxHP','BlzSetUnitMaxMana']
+    'IsUnitPaused','PauseUnit','IsItemInvulnerable','SetItemInvulnerable','IsItemPawnable','SetItemPawnable','BlzSetUnitMaxHP','BlzSetUnitMaxMana',
+    'SetUnitPosition','GetCameraTargetPositionX','GetCameraTargetPositionY','GroupEnumUnitsOfPlayer','IsUnitHidden',
+    'SetUnitX','SetUnitY','SetUnitExploded','KillUnit','SetUnitInvulnerable','BlzIsUnitInvulnerable',
+    'UnitResetCooldown','FogEnable','FogMaskEnable','IsFogEnabled','IsFogMaskEnabled',
+    'UnitInventorySize','UnitAddItemById','IsItemOwned','UnitRemoveAbility','SetUnitScale',
+    'GetPlayerAlliance','SetPlayerAlliance','GetPlayerTechCount','SetPlayerTechResearched','IsNoDefeatCheat',
+    'GetItemX','GetItemY','GetPlayerTechMaxAllowed','ReviveHero']
 
 def extract():
     raw=TARGET.read_bytes();assert hashlib.sha256(raw).hexdigest()==EXPECTED
@@ -42,15 +48,32 @@ def extract():
     # These read-only helpers and layout sites were traced from this exact PE's
     # GetUnitTypeId/GetUnitAbilityLevel. No address is borrowed from other builds.
     for name,rva,signature in [('ResolveUnit',0x83940,'(Hunit;)P:internal-cdecl'),('DecodeAbilityLink',0x3fc7e0,'(P)P:internal-thiscall'),
-        ('AbilityHeadLayout',0x2d65ff,'layout-evidence'),('AbilityNodeLayout',0x2d6620,'layout-evidence'),('AbilityLevelLayout',0x97203,'layout-evidence')]:
+        ('AbilityHeadLayout',0x2d65ff,'layout-evidence'),('AbilityNodeLayout',0x2d6620,'layout-evidence'),('AbilityLevelLayout',0x97203,'layout-evidence'),
+        ('CursorRay',0x20dbb0,'(P,vec3*,I)B:internal-thiscall'),
+        ('GameUIWorldFrameLayout',0x1e77e7,'layout-evidence'),
+        ('GameUICursorLayout',0x211b58,'layout-evidence'),
+        ('CursorInputLayout',0x46e03d,'layout-evidence'),
+        ('GameUISingletonLayout',0x1ec63f,'layout-evidence'),
+        ('RelocateUnit',0x26bef0,'(P,R*,R*,I,I,I,I,I,I,I,I)V:internal-thiscall'),
+        ('RelocateUnitPathing',0x26c09f,'layout-evidence'),
+        ('RelocateCoordinateCheck',0x2bdf50,'layout-evidence'),
+        # The registered Cheat native converts its JASS string, then calls
+        # this cdecl dispatcher with the regular game command text.
+        ('RunCheatCommand',0x55bf90,'(P)I:internal-cdecl'),
+        # The native hero XP threshold routine calls this with Misc/MaxHeroLevel.
+        ('ReadMiscInt',0x304c0,'(P,P,I)I:internal-cdecl'),
+        ('MaxHeroLevelLookup',0x73ead0,'layout-evidence')]:
         relocations=[i.rva-rva for b in pe.DIRECTORY_ENTRY_BASERELOC for i in b.entries if i.type==3 and rva<=i.rva<rva+32]
         entries[name]=dict(rva=rva,signature=signature,code=pe.get_data(rva,36).hex(),relocations=relocations)
     profile=dict(version='1.29.2.9231',sha256=EXPECTED,machine=332,timestamp=pe.FILE_HEADER.TimeDateStamp,
         image_size=pe.OPTIONAL_HEADER.SizeOfImage,image_base=base,world_rva=0xd3b6f4,
         world_vtable_rva=0xa6e73c,player_count_offset=0x54,natives=entries,
-        ability_layout=dict(unit_head=0x3e8,next=0x24,flags=0x20,rawcode=0x34,level=0x50,item_flag=0x20))
+        ability_layout=dict(unit_head=0x3e8,next=0x24,flags=0x20,rawcode=0x34,level=0x50,item_flag=0x20),
+        cursor_layout=dict(gui_rva=0xd3d7f8,gui_vtable_rva=0xa928a4,world_frame_offset=0x3fc,
+            world_frame_vtable_rva=0xa942b0,viewport_offset=0x100,cursor_input_rva=0xd61b54,world_point_offset=0x3c0))
     (ROOT/'profile.json').write_text(json.dumps(profile,indent=2),'utf8')
     h=['/* Generated only from the immutable supplied Legacy binary. */',f'#define PROFILE_TIMESTAMP {profile["timestamp"]}u',f'#define PROFILE_SIZE {profile["image_size"]}u',f'#define WORLD_RVA {profile["world_rva"]}u',f'#define WORLD_VTABLE_RVA {profile["world_vtable_rva"]}u']
+    for key,value in profile['cursor_layout'].items():h.append(f'#define CURSOR_{key.upper()} 0x{value:x}u')
     for i,(name,e) in enumerate(entries.items()):h.append(f'#define FN_{name} {i}')
     h.append(f'#define FN_COUNT {len(entries)}')
     h.append('typedef struct { unsigned int rva; unsigned char code[36]; unsigned char reloc[8]; unsigned int reloc_count; } NativeProfile;')

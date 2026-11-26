@@ -45,6 +45,15 @@ int legacy_collect(Packet* p,NativeFns* n){
 }
 int legacy_execute(Packet* p,NativeFns* n){
     int err=legacy_collect(p,n);if(err || p->action==READ)return err;
+    if(p->action==MOUSE_PROBE)return n->ReadMouseWorld(p,&p->requested_x,&p->requested_y);
+    if(p->action>=TELEPORT && p->action<=ARMY_RESTORE){
+        err=legacy_battle_execute(p,n);
+        return err?err:legacy_collect(p,n);
+    }
+    if(p->action>=EXPLODE && p->action<=REVIVE_HEROES){
+        err=legacy_elephant_execute(p,n);
+        return err?err:legacy_collect(p,n);
+    }
     if(p->action>=CLONE)return legacy_clone_execute(p,n);
     if(p->action>ATTRIBUTES || (p->delta!=0 && p->delta!=1))return 106;
     if(p->world!=p->expected_world)return 105;
@@ -84,7 +93,7 @@ int legacy_execute(Packet* p,NativeFns* n){
                 if(fabsf(unit_value(n,u,0)-hp)>0.05f || (mp>0 && fabsf(unit_value(n,u,2)-mp)>0.05f))return 109;
             }else if(before.hero && p->action==LEVEL){
                 int level=p->delta?before.level+p->a:p->a;p->applied++;
-                if(level<before.level)n->UnitStripHeroLevel(u,before.level-level);else if(level>before.level)n->SetHeroLevel(u,level,0);
+                if(level<before.level)n->UnitStripHeroLevel(u,before.level-level);else if(level>before.level)n->SetHeroLevel(u,level,1);
                 if(!same_unit(n,&before))return 105;
                 if(n->GetHeroLevel(u)!=level)return 109;
             }else if(before.hero && p->action==ATTRIBUTES){

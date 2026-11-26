@@ -7,6 +7,8 @@ seh_test*
 guard_fixture.exe
 core_fixture.exe
 clone_fixture.exe
+battle_fixture.exe
+elephant_fixture.exe
 test-native/
 v2-disassembly.txt
 v2-internal.txt

@@ -9,7 +9,7 @@
 #include "legacy_protocol.h"
 #include "profile_native.h"
 int wmain(int argc,wchar_t** argv){
-    if(argc==2 && !wcscmp(argv[1],L"--schema")){printf("{\"packet_bytes\":%u,\"unit_bytes\":%u,\"player_bytes\":%u}\n",(unsigned)sizeof(Packet),(unsigned)sizeof(UnitRow),(unsigned)sizeof(PlayerRow));return 0;}
+    if(argc==2 && !wcscmp(argv[1],L"--schema")){printf("{\"version\":%u,\"packet_bytes\":%u,\"unit_bytes\":%u,\"player_bytes\":%u}\n",LEGACY_VERSION,(unsigned)sizeof(Packet),(unsigned)sizeof(UnitRow),(unsigned)sizeof(PlayerRow));return 0;}
     if(argc!=3)return 2;
     DWORD pid=wcstoul(argv[1],0,10),window_pid=0;HWND window=(HWND)(uintptr_t)wcstoul(argv[2],0,10);
     DWORD tid=GetWindowThreadProcessId(window,&window_pid);if(!tid || window_pid!=pid)return 3;
@@ -23,7 +23,7 @@ int wmain(int argc,wchar_t** argv){
     CloseHandle(process);
     if(pe.FileHeader.Machine!=IMAGE_FILE_MACHINE_I386 || pe.FileHeader.TimeDateStamp!=PROFILE_TIMESTAMP || pe.OptionalHeader.SizeOfImage!=PROFILE_SIZE)return 8;
     wchar_t library[MAX_PATH];if(!GetModuleFileNameW(NULL,library,MAX_PATH))return 9;
-    wchar_t* end=wcsrchr(library,L'\\');if(!end)return 9;wcscpy(end+1,L"legacy_bridge32_v2.dll");
+    wchar_t* end=wcsrchr(library,L'\\');if(!end)return 9;wcscpy(end+1,L"legacy_bridge32_v11.dll");
     HMODULE dll=LoadLibraryW(library);if(!dll)return 10;
     HOOKPROC proc=(HOOKPROC)GetProcAddress(dll,"LegacyHook");if(!proc)return 11;
     HHOOK hook=SetWindowsHookExW(WH_GETMESSAGE,proc,dll,tid);if(!hook){fprintf(stderr,"HOOK_ERROR %lu\n",GetLastError());return 12;}

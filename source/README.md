@@ -1,18 +1,22 @@
-# Warcraft III Legacy Trainer v0.2.0-Test
+# Warcraft III Legacy Trainer v0.3.0
 
-独立适配本机 Warcraft III Legacy **1.29.2.9231 x86**，在v0.1.0基础上增加复制单位、大量复制、归属选择、替换单位。第一版和Reforged 3.0项目各自保留。
+适配《魔兽争霸 III》经典版 **1.29.2.9231 x86**。瞬移支持普通单位与建筑。建筑沿用引擎占地网格，状态栏会显示实际落点。普通复制、阵型复制和瞬移共用游戏引擎的鼠标地面坐标。操作方法见[使用说明](使用说明.md)。
 
-使用步骤、快捷键与边界见[使用说明](使用说明.md)。Windows x64外壳内含独立x86助手。游戏文件、接口签名及进程身份必须匹配，不能跨补丁套用地址。
+“大象功能”包含瞬移、爆炸、地图视野、无敌、冷却和部队操作。“大象扩展”提供截图中的 14 项新增操作。取消无敌对选中的无敌单位直接调用原生解除函数，尝试解除单位自带的标准无敌。
 
-- `ui.py`：三页白色Tk界面、串行工作队列、游戏前台按键边沿。
-- `legacy_backend.py`：精确路径/EXE身份、快照、请求与边界校验、部分操作保护。
-- `legacy_protocol.h`、`legacy_core.c`：基础资源/英雄/补满功能，原操作号0～5保留。
-- `legacy_clone.c`：新复制/替换核心；最终归属直接创建、技能与物品读回、替换最后移除原单位。
-- `legacy_bridge32.c`、`legacy_host32.c`、`guard32.h`：目标消息线程调度与x86异常保护。
-- `profile.json`、`profile_native.h`、`extract_profile.py`：由用户提供的精确PE只读提取并核对接口/技能链布局；属性修改调用本版native。
-- `core_fixture.c`、`clone_fixture.c`、`guard_fixture.c`、`test_legacy.py`：独立测试，8项Python测试、361项基础断言、117项复制断言。
-- `build.py`：编译、测试、冻结及内嵌源码/组件逐项核对。
-- `legacy_test_support.h`、`live_v2_check.py`、`live_v2_acceptance.py`：本次授权测试地图工具，会修改测试对象。仅单独定义LEGACY_TEST_ONLY的测试DLL有专用命令，**正式EXE不含该入口**。
-- `VERIFICATION.json`、`evidence/`：验证边界和结果；失败记录不算通过。
+“经典进阶”提供英雄满级、技能点、删除单位、创建地面物品、逐项升级技能、升级科技、补资源和复活英雄。单位、物品和技能可按名称选择，也可输入 ID。名称从本机安装档案读取，可补充当前自定义地图的对象资料。
 
-没有打包原游戏、地图或存档。换图、读档后重新连接。不安装服务、不改注册表。复制不迁移任意地图脚本变量、触发器或旧单位引用，不承诺跨地图的无损复制。
+英雄升等级使用游戏原生动画。按 `Ctrl+F+H` 可在鼠标指向的地面复活指定玩家的原英雄，修改器会核对实际落点。
+
+修改器为 Windows x64 单文件 EXE，内含与该游戏构建对应的 x86 助手。游戏文件哈希和运行时接口签名必须匹配。进入单机地图后再连接，换图和读档后重新连接。
+
+- `ui.py` 提供六个标签页、串行工作队列和前台快捷键。
+- `legacy_backend.py` 校验游戏身份，发送请求并显示结果。
+- `legacy_cursor.h` 和 `legacy_bridge32.c` 核对光标、前台窗口和地面视口，并调用本版游戏的地形投射函数。
+- `legacy_battle.c` 处理瞬间移动、全军补满、冻结和恢复。 `legacy_clone.c` 处理复制与替换。复制和瞬移都读回实际落点。
+- `legacy_elephant.c` 处理选中单位操作、地图迷雾和背包物品复制。 `legacy_extensions.c` 处理新增背包、技能、玩家控制和预设操作。
+- `legacy_classic.c` 处理经典进阶操作。 `legacy_catalog.py` 使用附带许可文件的 StormLib 只读加载本机对象目录和选定地图资料。
+- `extract_profile.py`、`profile.json` 和 `profile_native.h` 对应本版游戏原生接口。
+- `build.py` 编译 x86 组件、运行验证并生成 EXE。夹具和 Python 测试在隔离环境运行。 `VERIFICATION.json` 记录本版验证结果。
+
+附带源码不含游戏、地图和存档。

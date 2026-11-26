@@ -1,11 +1,23 @@
 #ifndef LEGACY_PROTOCOL_H
 #define LEGACY_PROTOCOL_H
 #include <stdint.h>
+#include <math.h>
 #define LEGACY_MAGIC 0x4c313239u
-#define LEGACY_VERSION 2u
+#define LEGACY_VERSION 11u
 #define MAX_PLAYERS 28
 #define MAX_UNITS 64
-enum { READ=0,SET_RESOURCE=1,ADD_RESOURCES=2,FILL=3,LEVEL=4,ATTRIBUTES=5,CLONE=6,REPLACE=7,PREVIEW=8,TEST_SETUP=9 };
+#define MAX_TECH_CODES 1024
+enum { READ=0,SET_RESOURCE=1,ADD_RESOURCES=2,FILL=3,LEVEL=4,ATTRIBUTES=5,CLONE=6,REPLACE=7,PREVIEW=8,TEST_SETUP=9,
+    TELEPORT=10,ARMY_FILL=11,ARMY_FREEZE=12,ARMY_RESTORE=13,MOUSE_PROBE=14,
+    EXPLODE=15,MAP_REVEAL=16,INVULNERABILITY=17,RESET_COOLDOWN=18,DUPLICATE_ITEMS=19,
+    DROP_ITEMS=20,ADD_ITEM=21,ITEM_CHARGES=22,UNIT_SCALE=23,ADD_ABILITY=24,ABILITY_LEVEL=25,
+    REMOVE_ABILITY=26,PLAYER_CONTROL=27,ALL_AURAS=28,ALL_PASSIVES=29,NO_DEFEAT=30,
+    REINFORCEMENT=31,PRESET_ITEM=32,PRESET_TECH=33,
+    MAX_HERO_LEVEL=34,ADD_SKILL_POINT=35,DELETE_UNIT=36,GROUND_ITEM=37,
+    UPGRADE_ABILITIES=38,ALL_TECH=39,FILL_PLAYER_RESOURCES=40,REVIVE_HEROES=41 };
+enum { FORMATION_POINT=0,FORMATION_SQUARE,FORMATION_RING,FORMATION_LINE,FORMATION_SCATTER };
+enum { MOUSE_UNAVAILABLE=132,MOUSE_INPUT_PENDING=133 };
+#define PLACEMENT_EPSILON (1.f / 32.f)
 #define MAX_ABILITIES 128
 typedef struct {uint32_t rawcode,level,flags;} AbilityRow;
 typedef struct {uint32_t handle,type;int32_t charges;float life;uint32_t invulnerable,pawnable;} ItemRow;
@@ -21,6 +33,8 @@ typedef struct {
     PlayerRow players[MAX_PLAYERS];UnitRow units[MAX_UNITS];
     UnitSpec detail;
     uint32_t created_count,created[200],warnings;
+    float requested_x,requested_y,actual_x,actual_y;
+    uint32_t tech_count,tech_codes[MAX_TECH_CODES];
 } Packet;
 typedef struct {
     uint32_t (__cdecl *GetLocalPlayer)(void);
@@ -68,8 +82,63 @@ typedef struct {
     void (__cdecl *BlzSetUnitMaxHP)(uint32_t,int),(__cdecl *BlzSetUnitMaxMana)(uint32_t,int);
     unsigned char (__cdecl *IsSuspendedXP)(uint32_t);void (__cdecl *SuspendHeroXP)(uint32_t,int);
     int (*ReadAbilities)(uint32_t,AbilityRow*,uint32_t*,uint32_t*);
+    void (__cdecl *SetUnitPosition)(uint32_t,float*,float*);
+    uint32_t (__cdecl *GetCameraTargetPositionX)(void),(__cdecl *GetCameraTargetPositionY)(void);
+    void (__cdecl *GroupEnumUnitsOfPlayer)(uint32_t,uint32_t,uint32_t);
+    unsigned char (__cdecl *IsUnitHidden)(uint32_t);
+    uintptr_t (__cdecl *ResolveUnit)(uint32_t);
+    void (__cdecl *SetUnitX)(uint32_t,float*),(__cdecl *SetUnitY)(uint32_t,float*);
+    int (*ReadMouseWorld)(Packet*,float*,float*);
+    int (*PlaceBuilding)(uint32_t,float,float);
+    void (__cdecl *SetUnitExploded)(uint32_t,int),(__cdecl *KillUnit)(uint32_t);
+    void (__cdecl *SetUnitInvulnerable)(uint32_t,int),(__cdecl *UnitResetCooldown)(uint32_t);
+    unsigned char (__cdecl *BlzIsUnitInvulnerable)(uint32_t);
+    void (__cdecl *FogEnable)(int),(__cdecl *FogMaskEnable)(int);
+    unsigned char (__cdecl *IsFogEnabled)(void),(__cdecl *IsFogMaskEnabled)(void);
+    int (__cdecl *UnitInventorySize)(uint32_t);
+    uint32_t (__cdecl *UnitAddItemById)(uint32_t,uint32_t);
+    unsigned char (__cdecl *IsItemOwned)(uint32_t);
+    unsigned char (__cdecl *UnitRemoveAbility)(uint32_t,uint32_t);
+    void (__cdecl *SetUnitScale)(uint32_t,float*,float*,float*);
+    unsigned char (__cdecl *GetPlayerAlliance)(uint32_t,uint32_t,int);
+    void (__cdecl *SetPlayerAlliance)(uint32_t,uint32_t,int,int);
+    int (__cdecl *GetPlayerTechCount)(uint32_t,uint32_t,int);
+    void (__cdecl *SetPlayerTechResearched)(uint32_t,uint32_t,int);
+    unsigned char (__cdecl *IsNoDefeatCheat)(void);
+    int (__cdecl *RunCheatCommand)(const char*);
+    int (__cdecl *ReadMiscInt)(const char*,const char*,int);
+    uint32_t (__cdecl *GetItemX)(uint32_t),(__cdecl *GetItemY)(uint32_t);
+    int (__cdecl *GetPlayerTechMaxAllowed)(uint32_t,uint32_t);
+    unsigned char (__cdecl *ReviveHero)(uint32_t,float*,float*,int);
 } NativeFns;
+static inline float legacy_real(uint32_t bits){union{uint32_t i;float f;}v;v.i=bits;return v.f;}
+static inline int legacy_exact_position(NativeFns* n,uint32_t handle,uintptr_t object,
+        float x,float y,float* actual_x,float* actual_y){
+    if(!object || n->ResolveUnit(handle)!=object)return 105;
+    *actual_x=legacy_real(n->GetUnitX(handle));
+    *actual_y=legacy_real(n->GetUnitY(handle));
+    if(!isfinite(*actual_x) || !isfinite(*actual_y))return 129;
+    if(fabsf(*actual_x-x)>PLACEMENT_EPSILON){
+        float value=x;n->SetUnitX(handle,&value);
+        if(n->ResolveUnit(handle)!=object)return 105;
+    }
+    if(fabsf(*actual_y-y)>PLACEMENT_EPSILON){
+        float value=y;n->SetUnitY(handle,&value);
+        if(n->ResolveUnit(handle)!=object)return 105;
+    }
+    *actual_x=legacy_real(n->GetUnitX(handle));
+    *actual_y=legacy_real(n->GetUnitY(handle));
+    return isfinite(*actual_x) && isfinite(*actual_y) &&
+        fabsf(*actual_x-x)<=PLACEMENT_EPSILON && fabsf(*actual_y-y)<=PLACEMENT_EPSILON ? 0 : 129;
+}
 int legacy_collect(Packet*,NativeFns*);
 int legacy_execute(Packet*,NativeFns*);
 int legacy_clone_execute(Packet*,NativeFns*);
+int legacy_battle_execute(Packet*,NativeFns*);
+int legacy_elephant_execute(Packet*,NativeFns*);
+int legacy_extensions_execute(Packet*,NativeFns*,const uintptr_t*);
+int legacy_classic_execute(Packet*,NativeFns*,const uintptr_t*);
+int legacy_elephant_same_unit(NativeFns*,const UnitRow*,uintptr_t);
+int legacy_give_item(Packet*,NativeFns*,uint32_t,uint32_t,int,uint32_t*);
+void legacy_battle_observe(uint32_t nonce,uint32_t world);
 #endif
