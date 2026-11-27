@@ -23,7 +23,7 @@ int wmain(int argc,wchar_t** argv){
     CloseHandle(process);
     if(pe.FileHeader.Machine!=IMAGE_FILE_MACHINE_I386 || pe.FileHeader.TimeDateStamp!=PROFILE_TIMESTAMP || pe.OptionalHeader.SizeOfImage!=PROFILE_SIZE)return 8;
     wchar_t library[MAX_PATH];if(!GetModuleFileNameW(NULL,library,MAX_PATH))return 9;
-    wchar_t* end=wcsrchr(library,L'\\');if(!end)return 9;wcscpy(end+1,L"legacy_bridge32_v11.dll");
+    wchar_t* end=wcsrchr(library,L'\\');if(!end)return 9;wcscpy(end+1,L"legacy_bridge32_v12.dll");
     HMODULE dll=LoadLibraryW(library);if(!dll)return 10;
     HOOKPROC proc=(HOOKPROC)GetProcAddress(dll,"LegacyHook");if(!proc)return 11;
     HHOOK hook=SetWindowsHookExW(WH_GETMESSAGE,proc,dll,tid);if(!hook){fprintf(stderr,"HOOK_ERROR %lu\n",GetLastError());return 12;}

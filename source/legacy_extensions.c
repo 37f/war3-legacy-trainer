@@ -1,3 +1,4 @@
+#include <string.h>
 #include "legacy_protocol.h"
 
 #define ITEM_SLOTS 6
@@ -107,18 +108,67 @@ static int apply_bundle(Packet* p,NativeFns* n,const UnitRow* row,uintptr_t obje
     return 0;
 }
 
-static int grant_control(Packet* p,NativeFns* n,const UnitRow* row){
-    uint32_t local=n->GetLocalPlayer(),owner=n->GetOwningPlayer(row->handle);
-    if(!local || !owner)return 104;
-    if(owner==local)return 0;
-    if(!n->GetPlayerAlliance(owner,local,ALLIANCE_SHARED_CONTROL) ||
-        !n->GetPlayerAlliance(owner,local,ALLIANCE_SHARED_ADVANCED_CONTROL)){
-        p->applied++;
-        n->SetPlayerAlliance(owner,local,ALLIANCE_SHARED_CONTROL,1);
-        n->SetPlayerAlliance(owner,local,ALLIANCE_SHARED_ADVANCED_CONTROL,1);
+typedef struct {uint32_t owner,local;unsigned flags;} ControlSnapshot;
+static ControlSnapshot original_control[MAX_PLAYERS];
+static uint32_t control_nonce,control_world;
+
+void legacy_control_observe(uint32_t nonce,uint32_t world){
+    if(nonce==control_nonce && world==control_world)return;
+    memset(original_control,0,sizeof(original_control));
+    control_nonce=nonce;control_world=world;
+}
+
+static unsigned read_control(NativeFns* n,uint32_t owner,uint32_t local){
+    return (unsigned)!!n->GetPlayerAlliance(owner,local,ALLIANCE_SHARED_CONTROL) |
+        ((unsigned)!!n->GetPlayerAlliance(owner,local,ALLIANCE_SHARED_ADVANCED_CONTROL)<<1);
+}
+
+static int toggle_control_for_player(Packet* p,NativeFns* n,unsigned slot,uint32_t owner,uint32_t local){
+    ControlSnapshot* saved=&original_control[slot];
+    int restoring=saved->owner!=0;
+    if(restoring && (saved->owner!=owner || saved->local!=local)){
+        *saved=(ControlSnapshot){0};
+        return 105;
     }
-    return n->GetPlayerAlliance(owner,local,ALLIANCE_SHARED_CONTROL) &&
-        n->GetPlayerAlliance(owner,local,ALLIANCE_SHARED_ADVANCED_CONTROL)?0:109;
+    unsigned before=read_control(n,owner,local);
+    if(!restoring){
+        if(before==3)return 0;
+        /* Save the flags before any write, including when one originally was set. */
+        *saved=(ControlSnapshot){owner,local,before};
+    }
+    unsigned wanted=restoring?saved->flags:3;
+    p->applied++;
+    if((before&1)!=(wanted&1))
+        n->SetPlayerAlliance(owner,local,ALLIANCE_SHARED_CONTROL,(int)(wanted&1));
+    if(!!n->GetPlayerAlliance(owner,local,ALLIANCE_SHARED_ADVANCED_CONTROL)!=(int)(wanted>>1))
+        n->SetPlayerAlliance(owner,local,ALLIANCE_SHARED_ADVANCED_CONTROL,(int)(wanted>>1));
+    if(read_control(n,owner,local)!=wanted)return 109;
+    if(restoring){*saved=(ControlSnapshot){0};p->warnings++;}
+    return 0;
+}
+
+static int toggle_player_control(Packet* p,NativeFns* n,const uintptr_t* objects){
+    legacy_control_observe(p->nonce,p->world);
+    uint32_t local=n->GetLocalPlayer();
+    if(!local || n->GetPlayerId(local)!=(int)p->local_player)return 104;
+    uint32_t owners[MAX_PLAYERS]={0};
+    for(unsigned i=0;i<p->unit_count;i++){
+        if(!objects[i])continue;
+        const UnitRow* row=&p->units[i];
+        if(row->owner>=MAX_PLAYERS || !legacy_elephant_same_unit(n,row,objects[i]))return 105;
+        uint32_t owner=n->GetOwningPlayer(row->handle);
+        if(!owner || n->Player((int)row->owner)!=owner)return 105;
+        if(owner!=local)owners[row->owner]=owner;
+    }
+    int error=0;
+    for(unsigned slot=0;slot<MAX_PLAYERS;slot++){
+        if(!owners[slot])continue;
+        error=toggle_control_for_player(p,n,slot,owners[slot],local);
+        if(error)break;
+    }
+    if((p->warnings&CONTROL_RESTORED_MASK) && !n->ShowGameNotice(p,"丧失对方控制权"))
+        p->warnings|=CONTROL_NOTICE_UNAVAILABLE;
+    return error;
 }
 
 static int apply_global(Packet* p,NativeFns* n){
@@ -168,6 +218,7 @@ int legacy_extensions_execute(Packet* p,NativeFns* n,const uintptr_t* objects){
     if(p->action==UNIT_SCALE && (p->b<10 || p->b>10000))return 106;
     if(p->action==NO_DEFEAT || p->action==REINFORCEMENT || p->action==PRESET_TECH)
         return apply_global(p,n);
+    if(p->action==PLAYER_CONTROL)return toggle_player_control(p,n,objects);
 
     for(unsigned i=0;i<p->unit_count;i++){
         if(!objects[i])continue;
@@ -188,9 +239,6 @@ int legacy_extensions_execute(Packet* p,NativeFns* n,const uintptr_t* objects){
         }
         case ADD_ABILITY:case ABILITY_LEVEL:case REMOVE_ABILITY:
             error=edit_ability(p,n,row,object,(uint32_t)p->a,p->action==ABILITY_LEVEL?p->b:0);
-            break;
-        case PLAYER_CONTROL:
-            error=grant_control(p,n,row);
             break;
         case ALL_AURAS:case ALL_PASSIVES:
             error=apply_bundle(p,n,row,object);

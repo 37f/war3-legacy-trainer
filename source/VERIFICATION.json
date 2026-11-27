@@ -1,39 +1,38 @@
 {
-  "edition": "War3LegacyTrainer v0.3.0",
-  "date": "2026-11-26",
+  "edition": "War3LegacyTrainer v0.3.1",
+  "date": "2026-11-27",
   "game": "Warcraft III Legacy 1.29.2.9231 x86",
   "game_exe_hash_verified": true,
   "retained_profiles_verified": 105,
-  "removed_unused_native_bindings": [
-    "GetPlayerStartLocation",
-    "GetStartLocationX",
-    "GetStartLocationY"
+  "new_game_overlay_profiles": [
+    "TimedGameText",
+    "TimedGameTextPanels"
   ],
-  "hero_level_up": {
-    "native": "SetHeroLevel",
-    "show_eye_candy": true,
-    "covers": [
-      "ordinary level increase",
-      "max hero level"
+  "player_control": {
+    "hotkey": "Ctrl+I",
+    "scope": "selected unit owners in the current connection",
+    "flags_restored": [
+      "shared control",
+      "advanced shared control"
+    ],
+    "game_notice": "丧失对方控制权",
+    "verify_before_notification": true,
+    "implementation": "existing game timed text panel",
+    "fixture_coverage": [
+      "grant and restore",
+      "pre-existing partial rights",
+      "same owner selection deduplicated",
+      "restore failure retains snapshot",
+      "overlay unavailable",
+      "world invalidation"
     ]
-  },
-  "revive": {
-    "target": "mouse ground location",
-    "identity": "original hero handles",
-    "creates_copies": false,
-    "hotkey": "Ctrl+F+H",
-    "tested_with_either_letter_first": true,
-    "single_letter_actions_on_release": true,
-    "samples_per_successful_action": 1,
-    "fixture_heroes_revived_together": 2,
-    "verify_position": true
   },
   "test_scope": {
     "game_attached": false,
     "live_writes": false
   },
   "python_tests": {
-    "passed": 30,
+    "passed": 31,
     "cases": [
       "test_armor_status_feedback_allows_clearing_preexisting_invulnerability",
       "test_background_and_uncertain_commands_never_retry",
@@ -44,6 +43,7 @@
       "test_clone_bad_input_and_partial_lock",
       "test_clone_modes_and_fresh_selection",
       "test_close_unconnected_is_safe",
+      "test_control_status_shows_grants_and_restores_separately",
       "test_default_custom_modes_are_explicit",
       "test_delayed_mouse_input_retries_one_selected_action",
       "test_elephant_actions_route_to_fresh_selection_and_validate_toggles",
@@ -92,7 +92,7 @@
     },
     "elephant": {
       "ok": true,
-      "assertions": 140,
+      "assertions": 152,
       "failed": 0,
       "x86_elephant_executed": true,
       "game_attached": false
@@ -100,16 +100,16 @@
   },
   "frozen_build": {
     "ok": true,
-    "exe": "War3LegacyTrainer-v0.3.0.exe",
-    "exe_sha256": "b8f93da8cde4210a0da6ef492e41df638ad5cc802e719ce7bee4b5dd00dd8462",
-    "exe_bytes": 11984120,
-    "version": "0.3.0",
+    "exe": "War3LegacyTrainer-v0.3.1.exe",
+    "exe_sha256": "23db5851472cc8bbfbe8a8d2eda2095230a78f2c9fceb58351fb097b0ece5f21",
+    "exe_bytes": 11984690,
+    "version": "0.3.1",
     "game_version": "1.29.2.9231",
     "game_sha256": "3f2ed0120d80578bf07e4423296dade1adfb959d59a2d20a7584224559570eed",
     "outer_machine": "x64",
     "helper_machine": "x86",
     "packet_bytes": 11416,
-    "protocol_version": 11,
+    "protocol_version": 12,
     "embedded_originals_match": true,
     "backend_code_matches": true,
     "catalog_code_matches": true,
@@ -162,7 +162,7 @@
       "添加技能（Ctrl+G）",
       "设置技能等级（Ctrl+H）",
       "移除技能（Ctrl+J）",
-      "控制所属玩家（Ctrl+I）",
+      "切换所属玩家控制权（Ctrl+I）",
       "全光环（Ctrl+Num1）",
       "全被动（Ctrl+Num2）",
       "防止失败（Ctrl+Num3）",
@@ -194,10 +194,5 @@
     "gameplay_mutations": false,
     "width": 980,
     "height": 740
-  },
-  "windows_version_info": {
-    "FileVersion": "0.3.0.0",
-    "ProductVersion": "0.3.0",
-    "OriginalFilename": "War3LegacyTrainer-v0.3.0.exe"
   }
 }

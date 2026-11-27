@@ -11,6 +11,25 @@ static HWND request_window;
 static uintptr_t (__cdecl *resolve_unit)(uint32_t);
 static uintptr_t (__attribute__((thiscall)) *decode_link)(void*);
 static int (__attribute__((thiscall)) *cursor_ray)(uintptr_t,float*,int);
+static void (__attribute__((thiscall)) *timed_game_text)(uintptr_t,float,float,const char*,float,int);
+static uintptr_t existing_game_ui(uintptr_t base){
+    uintptr_t gui=*(const uintptr_t*)(base+CURSOR_GUI_RVA);
+    return gui && *(const uintptr_t*)gui==base+CURSOR_GUI_VTABLE_RVA?gui:0;
+}
+typedef struct {uintptr_t base;const char* text;} GameNotice;
+static uint32_t __cdecl show_notice_guarded(void* argument){
+    const GameNotice* notice=argument;
+    uintptr_t gui=existing_game_ui(notice->base);
+    if(!gui || !*(const uintptr_t*)(gui+0x424) || !*(const uintptr_t*)(gui+0x428))return 0;
+    timed_game_text(gui,0.f,0.f,notice->text,5.f,-1);
+    return 1;
+}
+static int show_game_notice(const Packet* p,const char* text){
+    GameNotice notice={p->module_base,text};
+    uint32_t fault=0;
+    /* An unavailable overlay does not invalidate verified alliance changes. */
+    return guard_call(show_notice_guarded,&notice,&fault)!=0;
+}
 static void (__attribute__((thiscall)) *relocate_unit)(uintptr_t,float*,float*,int,int,int,int,int,int,int,int);
 static int place_building(uint32_t handle,float x,float y){
     uintptr_t object=resolve_unit(handle);
@@ -32,8 +51,8 @@ static int read_mouse_world(Packet* p,float* x,float* y){
         !ScreenToClient(hwnd,&cursor) || !GetClientRect(hwnd,&area))return MOUSE_UNAVAILABLE;
     p->stage=1323;
     uintptr_t base=p->module_base;
-    uintptr_t gui=*(const uintptr_t*)(base+CURSOR_GUI_RVA);
-    if(!gui || *(const uintptr_t*)gui!=base+CURSOR_GUI_VTABLE_RVA)return MOUSE_UNAVAILABLE;
+    uintptr_t gui=existing_game_ui(base);
+    if(!gui)return MOUSE_UNAVAILABLE;
     uintptr_t frame=*(const uintptr_t*)(gui+CURSOR_WORLD_FRAME_OFFSET);
     if(!frame || *(const uintptr_t*)frame!=base+CURSOR_WORLD_FRAME_VTABLE_RVA)return MOUSE_UNAVAILABLE;
     const float* input=(const float*)(base+CURSOR_CURSOR_INPUT_RVA);
@@ -100,6 +119,7 @@ static int bind_native(uintptr_t base){
     BIND(GetPlayerTechCount);BIND(SetPlayerTechResearched);BIND(IsNoDefeatCheat);BIND(RunCheatCommand);
     BIND(ReadMiscInt);BIND(GetItemX);BIND(GetItemY);BIND(GetPlayerTechMaxAllowed);
     BIND(ReviveHero);
+    timed_game_text=(void*)addresses[FN_TimedGameText];n.ShowGameNotice=show_game_notice;
     return 0;
 }
 static uint32_t __cdecl execute_guarded(void* arg){
@@ -108,6 +128,7 @@ static uint32_t __cdecl execute_guarded(void* arg){
     uint32_t world=*(uint32_t*)(base+WORLD_RVA);
     if(!world || *(uint32_t*)world!=base+WORLD_VTABLE_RVA)world=0;
     legacy_battle_observe(p->nonce,world);
+    legacy_control_observe(p->nonce,world);
     if(!world)return 104;
     p->module_base=base;p->world=world;p->player_count=*(uint32_t*)(world+0x54);
     return legacy_execute(p,&n);
@@ -115,7 +136,7 @@ static uint32_t __cdecl execute_guarded(void* arg){
 static int connect_mapping(uint32_t nonce){
     if(shared && cookie==nonce)return 1;
     if(shared){UnmapViewOfFile(shared);CloseHandle(mapping);shared=0;mapping=0;}
-    wchar_t name[128];swprintf(name,128,L"Local\\War3Legacy129-V11-%lu-%08lx",GetCurrentProcessId(),(unsigned long)nonce);
+    wchar_t name[128];swprintf(name,128,L"Local\\War3Legacy129-V12-%lu-%08lx",GetCurrentProcessId(),(unsigned long)nonce);
     mapping=OpenFileMappingW(FILE_MAP_ALL_ACCESS,FALSE,name);if(!mapping)return 0;
     shared=MapViewOfFile(mapping,FILE_MAP_ALL_ACCESS,0,0,sizeof(Packet));
     if(!shared){CloseHandle(mapping);mapping=0;return 0;}
@@ -123,7 +144,7 @@ static int connect_mapping(uint32_t nonce){
     cookie=nonce;poisoned=0;return 1;
 }
 __declspec(dllexport) LRESULT CALLBACK LegacyHook(int code,WPARAM w,LPARAM l){
-    static UINT request=0;if(!request)request=RegisterWindowMessageW(L"War3Legacy129.BasicTrainer.v11");
+    static UINT request=0;if(!request)request=RegisterWindowMessageW(L"War3Legacy129.BasicTrainer.v12");
     if(code==HC_ACTION){MSG* msg=(MSG*)l;
         if(msg->message==request && msg->wParam && connect_mapping((uint32_t)msg->wParam)){
             if(shared->seq && shared->ack!=shared->seq && InterlockedCompareExchange((LONG*)&shared->status,2,1)==1){

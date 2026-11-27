@@ -36,7 +36,7 @@ EXTENDED_ACTIONS = (
     ('添加技能', 'Ctrl+G', 0x47, 'add_selected_ability', ('ability',)),
     ('设置技能等级', 'Ctrl+H', 0x48, 'set_selected_ability_level', ('ability', 'level')),
     ('移除技能', 'Ctrl+J', 0x4A, 'remove_selected_ability', ('ability',)),
-    ('控制所属玩家', 'Ctrl+I', 0x49, 'grant_selected_player_control', ()),
+    ('切换所属玩家控制权', 'Ctrl+I', 0x49, 'toggle_selected_player_control', ()),
     ('全光环', 'Ctrl+Num1', 0x61, 'add_standard_auras', ()),
     ('全被动', 'Ctrl+Num2', 0x62, 'add_standard_passives', ()),
     ('防止失败', 'Ctrl+Num3', 0x63, 'enable_no_defeat', ()),
@@ -122,7 +122,7 @@ class TrainerWindow:
 
     def _make_window(self):
         root = self.root
-        root.title('魔兽争霸 III Legacy 1.29.2 修改器 v0.3.0')
+        root.title('魔兽争霸 III Legacy 1.29.2 修改器 v0.3.1')
         root.geometry('980x740'); root.minsize(800, 620)
         style = ttk.Style(root)
         if 'vista' in style.theme_names(): style.theme_use('vista')
@@ -804,7 +804,7 @@ class TrainerWindow:
 
 
 def main():
-    parser = argparse.ArgumentParser(description='Legacy 1.29.2 修改器 v0.3.0')
+    parser = argparse.ArgumentParser(description='Legacy 1.29.2 修改器 v0.3.1')
     parser.add_argument('--offline', action='store_true', help='仅显示界面，不导入后端或连接游戏')
     parser.add_argument('--ui-check', metavar='REPORT_JSON', help='离线检查界面控件并退出')
     parser.add_argument('--read-only-probe', metavar='REPORT_JSON', help=argparse.SUPPRESS)

@@ -135,7 +135,7 @@ class Contracts(unittest.TestCase):
         t.add_selected_ability('AOsh')
         t.set_selected_ability_level('AOsh',3)
         t.remove_selected_ability('AOsh')
-        t.grant_selected_player_control()
+        t.toggle_selected_player_control()
         t.add_standard_auras()
         t.add_standard_passives()
         t.enable_no_defeat()
@@ -223,8 +223,19 @@ class Contracts(unittest.TestCase):
             'SetPlayerAlliance':'(Hplayer;Hplayer;Halliancetype;B)V',
             'GetPlayerTechCount':'(Hplayer;IB)I','SetPlayerTechResearched':'(Hplayer;II)V',
             'IsNoDefeatCheat':'()B','RunCheatCommand':'(P)I:internal-cdecl',
+            'TimedGameText':'(P,R,R,P,R,I)V:internal-thiscall','TimedGameTextPanels':'layout-evidence',
         }.items():
             self.assertEqual(specs[name]['signature'],sig)
+
+    def test_control_status_shows_grants_and_restores_separately(self):
+        t=LegacyTrainer()
+        mixed=t._data(Packet(action=27,applied=2,warnings=1))['message']
+        self.assertIn('已获得 1 名玩家',mixed)
+        self.assertIn('丧失对方控制权。已恢复 1 名玩家',mixed)
+        restored=t._data(Packet(action=27,applied=1,warnings=0x101))['message']
+        self.assertIn('丧失对方控制权',restored)
+        self.assertIn('游戏内提示当前不可用',restored)
+        self.assertNotIn('已获得',restored)
 
     def test_elephant_hotkeys_use_expected_modifiers_and_dispatch_once(self):
         ui=Mock()

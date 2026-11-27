@@ -62,7 +62,11 @@ def extract():
         ('RunCheatCommand',0x55bf90,'(P)I:internal-cdecl'),
         # The native hero XP threshold routine calls this with Misc/MaxHeroLevel.
         ('ReadMiscInt',0x304c0,'(P,P,I)I:internal-cdecl'),
-        ('MaxHeroLevelLookup',0x73ead0,'layout-evidence')]:
+        ('MaxHeroLevelLookup',0x73ead0,'layout-evidence'),
+        # DisplayTimedTextToPlayer forwards its resolved text and coordinates
+        # to this method on the existing game UI singleton.
+        ('TimedGameText',0x1f4860,'(P,R,R,P,R,I)V:internal-thiscall'),
+        ('TimedGameTextPanels',0x1f48b1,'layout-evidence')]:
         relocations=[i.rva-rva for b in pe.DIRECTORY_ENTRY_BASERELOC for i in b.entries if i.type==3 and rva<=i.rva<rva+32]
         entries[name]=dict(rva=rva,signature=signature,code=pe.get_data(rva,36).hex(),relocations=relocations)
     profile=dict(version='1.29.2.9231',sha256=EXPECTED,machine=332,timestamp=pe.FILE_HEADER.TimeDateStamp,

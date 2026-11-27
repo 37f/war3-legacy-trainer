@@ -3,7 +3,7 @@
 #include <stdint.h>
 #include <math.h>
 #define LEGACY_MAGIC 0x4c313239u
-#define LEGACY_VERSION 11u
+#define LEGACY_VERSION 12u
 #define MAX_PLAYERS 28
 #define MAX_UNITS 64
 #define MAX_TECH_CODES 1024
@@ -17,6 +17,7 @@ enum { READ=0,SET_RESOURCE=1,ADD_RESOURCES=2,FILL=3,LEVEL=4,ATTRIBUTES=5,CLONE=6
     UPGRADE_ABILITIES=38,ALL_TECH=39,FILL_PLAYER_RESOURCES=40,REVIVE_HEROES=41 };
 enum { FORMATION_POINT=0,FORMATION_SQUARE,FORMATION_RING,FORMATION_LINE,FORMATION_SCATTER };
 enum { MOUSE_UNAVAILABLE=132,MOUSE_INPUT_PENDING=133 };
+enum { CONTROL_RESTORED_MASK=0xff, CONTROL_NOTICE_UNAVAILABLE=0x100 };
 #define PLACEMENT_EPSILON (1.f / 32.f)
 #define MAX_ABILITIES 128
 typedef struct {uint32_t rawcode,level,flags;} AbilityRow;
@@ -110,6 +111,7 @@ typedef struct {
     uint32_t (__cdecl *GetItemX)(uint32_t),(__cdecl *GetItemY)(uint32_t);
     int (__cdecl *GetPlayerTechMaxAllowed)(uint32_t,uint32_t);
     unsigned char (__cdecl *ReviveHero)(uint32_t,float*,float*,int);
+    int (*ShowGameNotice)(const Packet*,const char*);
 } NativeFns;
 static inline float legacy_real(uint32_t bits){union{uint32_t i;float f;}v;v.i=bits;return v.f;}
 static inline int legacy_exact_position(NativeFns* n,uint32_t handle,uintptr_t object,
@@ -141,4 +143,5 @@ int legacy_classic_execute(Packet*,NativeFns*,const uintptr_t*);
 int legacy_elephant_same_unit(NativeFns*,const UnitRow*,uintptr_t);
 int legacy_give_item(Packet*,NativeFns*,uint32_t,uint32_t,int,uint32_t*);
 void legacy_battle_observe(uint32_t nonce,uint32_t world);
+void legacy_control_observe(uint32_t nonce,uint32_t world);
 #endif

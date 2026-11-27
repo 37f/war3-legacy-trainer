@@ -21,7 +21,7 @@ import time
 ROOT=Path(getattr(sys,'_MEIPASS',Path(__file__).resolve().parent))
 TARGET=r'E:\Games\Warcraft III (Legacy)\Warcraft III.exe'
 MAGIC=0x4c313239
-PROTOCOL_VERSION=11
+PROTOCOL_VERSION=12
 EXPLODE,MAP_REVEAL,INVULNERABILITY,RESET_COOLDOWN,DUPLICATE_ITEMS=15,16,17,18,19
 (DROP_ITEMS,ADD_ITEM,ITEM_CHARGES,UNIT_SCALE,ADD_ABILITY,ABILITY_LEVEL,REMOVE_ABILITY,
  PLAYER_CONTROL,ALL_AURAS,ALL_PASSIVES,NO_DEFEAT,REINFORCEMENT,PRESET_ITEM,PRESET_TECH)=range(20,34)
@@ -141,11 +141,11 @@ class LegacyTrainer:
             if hashlib.sha256(Path(self.target_path).read_bytes()).hexdigest()!=self.profile['sha256']:raise RuntimeError('游戏EXE不是已适配的1.29.2.9231；拒绝使用旧地址。')
             self.pid,self.hwnd,self.identity=find_target(self.target_path)
             self.nonce=secrets.randbits(32) or 1
-            self.mapping=mmap.mmap(-1,C.sizeof(Packet),tagname=f'Local\\War3Legacy129-V11-{self.pid}-{self.nonce:08x}')
-            self.message=U.RegisterWindowMessageW('War3Legacy129.BasicTrainer.v11')
+            self.mapping=mmap.mmap(-1,C.sizeof(Packet),tagname=f'Local\\War3Legacy129-V12-{self.pid}-{self.nonce:08x}')
+            self.message=U.RegisterWindowMessageW('War3Legacy129.BasicTrainer.v12')
             # Keep x86 files in their own directory. A frozen x64 Python UCRT
             # beside a 32-bit EXE would otherwise be picked up by its loader.
-            self.host=subprocess.Popen([str(self.native_dir/'legacy_host32_v11.exe'),str(self.pid),str(self.hwnd)],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,creationflags=subprocess.CREATE_NO_WINDOW)
+            self.host=subprocess.Popen([str(self.native_dir/'legacy_host32_v12.exe'),str(self.pid),str(self.hwnd)],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,creationflags=subprocess.CREATE_NO_WINDOW)
             startup=queue.Queue();stream=self.host.stdout
             threading.Thread(target=lambda:startup.put(stream.readline()),daemon=True).start()
             try:line=startup.get(timeout=5).decode('ascii','replace').strip()
@@ -264,7 +264,13 @@ class LegacyTrainer:
             verb={ADD_ABILITY:'添加技能',ABILITY_LEVEL:'设置技能等级',REMOVE_ABILITY:'移除技能'}[p.action]
             result['message']=f'{verb}已修改 {p.applied} 个单位。'
         if p.action==PLAYER_CONTROL:
-            result['message']=f'已获得 {p.applied} 名玩家的共享控制权。'
+            restored=p.warnings&0xff
+            granted=p.applied-restored
+            messages=[]
+            if granted:messages.append(f'已获得 {granted} 名玩家的共享控制权。')
+            if restored:messages.append(f'丧失对方控制权。已恢复 {restored} 名玩家的原有共享权限。')
+            if p.warnings&0x100:messages.append('游戏内提示当前不可用。')
+            result['message']=' '.join(messages) or '请选择要切换控制权的玩家单位。已有的共享权限保持原样。'
         if p.action in (ALL_AURAS,ALL_PASSIVES):
             label='全光环' if p.action==ALL_AURAS else '全被动'
             result['message']=f'{label}修改 {p.applied} 项。游戏未确认 {p.warnings} 项。'
@@ -389,7 +395,7 @@ class LegacyTrainer:
     def set_selected_ability_level(self,rawcode,level):
         return self._selected_action(ABILITY_LEVEL,a=self._rawcode(rawcode),b=self._integer(level,1,255))
     def remove_selected_ability(self,rawcode):return self._selected_action(REMOVE_ABILITY,a=self._rawcode(rawcode))
-    def grant_selected_player_control(self):return self._selected_action(PLAYER_CONTROL)
+    def toggle_selected_player_control(self):return self._selected_action(PLAYER_CONTROL)
     def add_standard_auras(self):return self._selected_action(ALL_AURAS)
     def add_standard_passives(self):return self._selected_action(ALL_PASSIVES)
     def enable_no_defeat(self):return self._selected_action(NO_DEFEAT)

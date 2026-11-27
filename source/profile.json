@@ -705,6 +705,20 @@
         10,
         15
       ]
+    },
+    "TimedGameText": {
+      "rva": 2050144,
+      "signature": "(P,R,R,P,R,I)V:internal-thiscall",
+      "code": "558bec83ec10568bf18d55f00f57c00f1145f0528b8e240400008b01ff5010f30f1055f8",
+      "relocations": []
+    },
+    "TimedGameTextPanels": {
+      "rva": 2050225,
+      "signature": "layout-evidence",
+      "code": "8b8e280400006a0183ec08f30f59c8f30f10056441e800f30f5cc5f30f58caf30f5c4df8",
+      "relocations": [
+        19
+      ]
     }
   },
   "ability_layout": {

@@ -23,6 +23,7 @@ static unsigned assertions,failures,writes,fog_writes,mask_writes,add_calls,grou
 static uint32_t fixture_session;
 static int fog,mask,ignore_mask,ignore_invulnerable;
 static int alliance[3][3][8],no_defeat,cheat_rejected,tech,mouse_error;
+static int notices,notice_unavailable,blocked_alliance;
 static uint32_t spawned_type,skipped_ability;
 static float spawn_x,spawn_y;
 static int map_max,player_states[8],group_members;
@@ -135,7 +136,14 @@ static void __cdecl set_scale(uint32_t h,float* x,float* y,float* z){
     CHECK(*x==*y && *y==*z);writes++;units[h].scale=*x;
 }
 static unsigned char __cdecl get_alliance(uint32_t a,uint32_t b,int type){return alliance[a][b][type];}
-static void __cdecl set_alliance(uint32_t a,uint32_t b,int type,int value){writes++;alliance[a][b][type]=value;}
+static void __cdecl set_alliance(uint32_t a,uint32_t b,int type,int value){
+    writes++;if(type!=blocked_alliance)alliance[a][b][type]=value;
+}
+static int show_notice(const Packet* p,const char* text){
+    CHECK(p->action==PLAYER_CONTROL && !strcmp(text,"丧失对方控制权"));
+    notices++;
+    return !notice_unavailable;
+}
 static int __cdecl tech_count(uint32_t player,uint32_t raw,int specific){
     CHECK(player==1 && specific==1);return raw==TECH?tech:0;
 }
@@ -219,7 +227,7 @@ static NativeFns n={
     .UnitRemoveItem=detach_item,.SetItemCharges=item_set_charges,
     .GetUnitAbilityLevel=ability_level,.UnitAddAbility=add_ability,.UnitRemoveAbility=remove_ability,
     .SetUnitAbilityLevel=set_ability_level,.SetUnitScale=set_scale,
-    .GetPlayerAlliance=get_alliance,.SetPlayerAlliance=set_alliance,
+    .GetPlayerAlliance=get_alliance,.SetPlayerAlliance=set_alliance,.ShowGameNotice=show_notice,
     .GetPlayerTechCount=tech_count,.SetPlayerTechResearched=set_tech,
     .IsNoDefeatCheat=no_defeat_enabled,.RunCheatCommand=run_cheat,
     .ReadMouseWorld=read_mouse,.CreateUnit=create_unit,
@@ -236,6 +244,7 @@ static Packet start(unsigned action,unsigned kind,unsigned count){
     kill_failure=remove_on_kill=fail_copy_at=reuse_original=alter_original=0;
     fog=mask=1;ignore_mask=ignore_invulnerable=0;next_item=8;
     memset(alliance,0,sizeof(alliance));tech=no_defeat=cheat_rejected=mouse_error=0;
+    notices=notice_unavailable=blocked_alliance=0;
     spawned_type=skipped_ability=0;
     memset(player_states,0,sizeof(player_states));map_max=17;group_members=0;
     block_revive_x=0;mouse_reads=0;
@@ -356,8 +365,31 @@ int main(void){
     p=start(ALL_PASSIVES,0,1);
     CHECK(legacy_elephant_execute(&p,&n)==0 && p.applied==8 && p.warnings==0 && ability_level(1,0x41496e76)==1);
     p=start(PLAYER_CONTROL,0,3);
-    CHECK(legacy_elephant_execute(&p,&n)==0 && p.applied==1 && alliance[2][1][6] && alliance[2][1][7]);
+    CHECK(legacy_elephant_execute(&p,&n)==0 && p.applied==1 && writes==2 && !notices &&
+        alliance[2][1][6] && alliance[2][1][7]);
     CHECK(!alliance[1][2][6] && !alliance[1][2][7] && owner(1)==2);
+    p.applied=p.warnings=0;
+    CHECK(legacy_elephant_execute(&p,&n)==0 && p.applied==1 && p.warnings==1 && notices==1 && writes==4 &&
+        !alliance[2][1][6] && !alliance[2][1][7]);
+    p=start(PLAYER_CONTROL,0,1);alliance[2][1][6]=1;
+    CHECK(legacy_elephant_execute(&p,&n)==0 && p.applied==1 && writes==1 && alliance[2][1][7]);
+    p.applied=p.warnings=0;
+    CHECK(legacy_elephant_execute(&p,&n)==0 && p.warnings==1 && alliance[2][1][6] &&
+        !alliance[2][1][7] && notices==1 && writes==2);
+    p=start(PLAYER_CONTROL,0,1);alliance[2][1][6]=alliance[2][1][7]=1;
+    CHECK(legacy_elephant_execute(&p,&n)==0 && !p.applied && !writes && !notices);
+    p=start(PLAYER_CONTROL,0,1);
+    CHECK(legacy_elephant_execute(&p,&n)==0 && p.applied==1);
+    blocked_alliance=7;p.applied=p.warnings=0;
+    CHECK(legacy_elephant_execute(&p,&n)==109 && p.applied==1 && !p.warnings && !notices);
+    blocked_alliance=0;p.applied=p.warnings=0;notice_unavailable=1;
+    CHECK(legacy_elephant_execute(&p,&n)==0 && p.warnings==(CONTROL_NOTICE_UNAVAILABLE|1) &&
+        notices==1 && !alliance[2][1][6] && !alliance[2][1][7]);
+    p=start(PLAYER_CONTROL,0,1);
+    CHECK(legacy_elephant_execute(&p,&n)==0 && p.applied==1);
+    legacy_control_observe(p.nonce,0);
+    p.applied=p.warnings=0;
+    CHECK(legacy_elephant_execute(&p,&n)==0 && !p.applied && !notices && alliance[2][1][6] && alliance[2][1][7]);
     p=start(NO_DEFEAT,0,0);
     CHECK(legacy_elephant_execute(&p,&n)==0 && p.applied==1 && no_defeat);
     p.applied=0;
